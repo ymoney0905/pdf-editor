@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PDF编辑器 Pro</title>
+<style>
+/* ===== Reset & Base ===== */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#f0f2f5;--surface:#fff;--surface2:#f8f9fa;--primary:#2563eb;--primary-hover:#1d4ed8;
+  --text:#1f2937;--text2:#6b7280;--border:#e5e7eb;--hover:#f3f4f6;--danger:#ef4444;
+  --success:#10b981;--shadow:0 1px 3px rgba(0,0,0,.1);--shadow-lg:0 10px 30px rgba(0,0,0,.15);
+  --radius:8px;--radius-sm:4px;--overlay:rgba(0,0,0,.5);--locked-opacity:.45;
+  --sidebar-w:200px;--header-h:52px;--toolbar-h:48px;
+}
+[data-theme="dark"]{
+  --bg:#0f172a;--surface:#1e293b;--surface2:#334155;--primary:#3b82f6;--primary-hover:#2563eb;
+  --text:#e2e8f0;--text2:#94a3b8;--border:#334155;--hover:#334155;--danger:#f87171;
+  --success:#34d399;--shadow:0 1px 3px rgba(0,0,0,.3);--shadow-lg:0 10px 30px rgba(0,0,0,.4);
+  --overlay:rgba(0,0,0,.7);--locked-opacity:.35;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Segoe UI','Microsoft YaHei',sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;font-size:13px}
+input{font-family:inherit}
+
+/* ===== Header ===== */
+.header{height:var(--header-h);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 16px;box-shadow:var(--shadow);z-index:100;position:relative}
+.header-left{display:flex;align-items:center;gap:10px}
+.logo{font-size:18px;font-weight:700;color:var(--primary)}
+.logo-badge{font-size:11px;background:var(--primary);color:#fff;padding:2px 6px;border-radius:3px;font-weight:400}
+.header-right{display:flex;align-items:center;gap:8px}
+.auth-badge{font-size:12px;padding:3px 10px;border-radius:12px;font-weight:500}
+.auth-badge.free{background:#f3f4f6;color:#6b7280}
+.auth-badge.pro{background:#dbeafe;color:#2563eb}
+[data-theme="dark"] .auth-badge.free{background:#334155;color:#94a3b8}
+[data-theme="dark"] .auth-badge.pro{background:#1e3a5f;color:#60a5fa}
+.icon-btn{width:36px;height:36px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:18px;transition:background .2s}
+.icon-btn:hover{background:var(--hover)}
+.btn-primary{background:var(--primary);color:#fff;padding:7px 16px;border-radius:var(--radius-sm);font-weight:500;transition:background .2s}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-unlock{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;padding:7px 16px;border-radius:var(--radius-sm);font-weight:600;font-size:13px;transition:opacity .2s}
+.btn-unlock:hover{opacity:.9}
+
+/* ===== Toolbar ===== */
+.toolbar{height:var(--toolbar-h);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:4px;padding:0 12px;overflow-x:auto;white-space:nowrap;z-index:90;position:relative}
+.toolbar::-webkit-scrollbar{height:4px}
+.toolbar::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.tool-btn{padding:6px 12px;border-radius:var(--radius-sm);display:flex;align-items:center;gap:5px;transition:background .15s;color:var(--text);font-size:13px}
+.tool-btn:hover{background:var(--hover)}
+.tool-btn.active{background:var(--primary);color:#fff}
+.tool-btn.locked{opacity:var(--locked-opacity);cursor:not-allowed}
+.tool-btn.locked:hover{background:var(--hover)}
+.divider{width:1px;height:24px;background:var(--border);margin:0 4px;flex-shrink:0}
+.zoom-display{font-size:12px;color:var(--text2);min-width:48px;text-align:center}
+
+/* ===== Main Layout ===== */
+.main{display:flex;height:calc(100vh - var(--header-h) - var(--toolbar-h))}
+.sidebar{width:var(--sidebar-w);background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-header{padding:10px 14px;font-size:13px;font-weight:600;color:var(--text2);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.sidebar-header span{font-size:11px;font-weight:400}
+.page-list{flex:1;overflow-y:auto;padding:8px}
+.page-list::-webkit-scrollbar{width:6px}
+.page-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+.page-item{background:var(--surface2);border:2px solid transparent;border-radius:var(--radius-sm);margin-bottom:8px;cursor:pointer;transition:border-color .15s;position:relative;overflow:hidden}
+.page-item.selected{border-color:var(--primary)}
+.page-item.drag-over{border-color:var(--success);border-style:dashed}
+.page-item.dragging{opacity:.5}
+.page-thumb{width:100%;display:block;background:#fff}
+.page-num{position:absolute;top:4px;left:4px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;padding:1px 5px;border-radius:3px}
+.page-actions{display:flex;gap:2px;padding:4px;background:var(--surface);border-top:1px solid var(--border)}
+.page-actions button{flex:1;padding:4px;font-size:11px;border-radius:3px;transition:background .15s}
+.page-actions button:hover{background:var(--hover)}
+.page-actions button.del:hover{background:var(--danger);color:#fff}
+
+.preview-area{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:20px;position:relative}
+.preview-area::-webkit-scrollbar{width:8px;height:8px}
+.preview-area::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text2);gap:12px}
+.empty-state .icon{font-size:64px;opacity:.3}
+.empty-state p{font-size:15px}
+.empty-state .hint{font-size:12px;color:var(--text2);opacity:.7}
+.drop-zone{border:2px dashed var(--primary);border-radius:12px;padding:40px 60px;text-align:center;cursor:pointer;transition:background .2s}
+.drop-zone:hover,.drop-zone.dragover{background:rgba(37,99,235,.05)}
+.drop-zone .icon{font-size:48px;opacity:.5}
+
+.canvas-wrapper{position:relative;box-shadow:var(--shadow-lg);border-radius:2px;overflow:hidden}
+#pdfCanvas{display:block;background:#fff}
+#overlayCanvas{position:absolute;top:0;left:0;pointer-events:none}
+.canvas-wrapper.tool-active #overlayCanvas{pointer-events:auto;cursor:crosshair}
+
+/* ===== Text Annotation Input ===== */
+#textInputBox{position:absolute;z-index:200;display:none;background:rgba(255,255,255,.95);border:2px solid var(--primary);border-radius:3px;padding:2px 4px;outline:none;color:#000;font-size:14px}
+#textInputBox.active{display:block}
+
+/* ===== Modal ===== */
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:var(--overlay);z-index:1000;align-items:center;justify-content:center}
+.modal.active{display:flex}
+.modal-content{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow-lg);max-width:420px;width:90%;padding:28px;animation:modalIn .2s ease}
+@keyframes modalIn{from{transform:scale(.95);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-title{font-size:18px;font-weight:700;margin-bottom:16px;text-align:center}
+.modal-body{text-align:center}
+.qr-wrapper{display:flex;justify-content:center;margin:12px 0}
+#qrCanvas{border-radius:8px;background:#fff;padding:8px}
+.payment-info{margin:12px 0}
+.payment-info .price{font-size:28px;font-weight:700;color:var(--danger)}
+.payment-info .price small{font-size:14px;font-weight:400}
+.price-list{display:flex;gap:12px;justify-content:center;margin:8px 0}
+.price-item{flex:1;text-align:center;padding:10px 8px;border-radius:var(--radius-sm);background:var(--surface2);border:2px solid transparent}
+.price-item.recommend{border-color:var(--danger);position:relative}
+.price-item.recommend::after{content:'推荐';position:absolute;top:-10px;left:50%;transform:translateX(-50%);background:var(--danger);color:#fff;font-size:10px;padding:1px 8px;border-radius:10px}
+.price-item .price{display:block;font-size:24px}
+.price-item .price-tag{display:block;font-size:12px;color:var(--text2);margin-top:2px}
+.payment-info .desc{font-size:13px;color:var(--text2);margin-top:4px}
+.payment-features{text-align:left;background:var(--surface2);border-radius:var(--radius-sm);padding:12px 16px;margin:12px 0;font-size:13px}
+.payment-features li{list-style:none;padding:3px 0}
+.payment-features li::before{content:'✓ ';color:var(--success);font-weight:bold}
+.auth-section{margin-top:16px;border-top:1px solid var(--border);padding-top:16px}
+.auth-section label{font-size:13px;color:var(--text2);display:block;margin-bottom:6px}
+.auth-input-row{display:flex;gap:8px}
+.auth-input-row input{flex:1;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);color:var(--text);font-size:13px;outline:none}
+.auth-input-row input:focus{border-color:var(--primary)}
+.auth-input-row button{padding:8px 20px;background:var(--primary);color:#fff;border-radius:var(--radius-sm);font-weight:500;white-space:nowrap}
+.auth-input-row button:hover{background:var(--primary-hover)}
+.modal-close{display:block;margin:16px auto 0;color:var(--text2);font-size:13px}
+.modal-close:hover{color:var(--text)}
+
+/* ===== Toast ===== */
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--text);color:var(--surface);padding:10px 24px;border-radius:var(--radius);font-size:14px;box-shadow:var(--shadow-lg);z-index:2000;opacity:0;transition:all .3s;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.error{background:var(--danger);color:#fff}
+.toast.success{background:var(--success);color:#fff}
+
+/* ===== Loading Overlay ===== */
+.loading-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:var(--overlay);z-index:1500;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+.loading-overlay.active{display:flex}
+.spinner{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{color:#fff;font-size:14px}
+
+/* ===== Responsive ===== */
+@media(max-width:768px){
+  :root{--sidebar-w:140px}
+  .toolbar{gap:2px}
+  .tool-btn{padding:6px 8px;font-size:12px}
+  .tool-btn span{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== Header ===== -->
+<div class="header">
+  <div class="header-left">
+    <span class="logo">📄 PDF编辑器</span>
+    <span class="logo-badge">Pro</span>
+  </div>
+  <div class="header-right">
+    <span id="authBadge" class="auth-badge free">免费版</span>
+    <button class="icon-btn" id="themeToggle" title="切换主题">🌙</button>
+    <button class="btn-unlock" id="unlockBtn">🔓 解锁专业版</button>
+  </div>
+</div>
+
+<!-- ===== Toolbar ===== -->
+<div class="toolbar">
+  <button class="tool-btn" id="uploadBtn">📁 <span>上传PDF</span></button>
+  <input type="file" id="fileInput" accept=".pdf" multiple style="display:none">
+  <div class="divider"></div>
+  <button class="tool-btn" id="zoomOut" title="缩小">🔍<span>−</span></button>
+  <span class="zoom-display" id="zoomDisplay">100%</span>
+  <button class="tool-btn" id="zoomIn" title="放大">🔍<span>＋</span></button>
+  <button class="tool-btn" id="rotateBtn" title="旋转页面">↻ <span>旋转</span></button>
+  <div class="divider"></div>
+  <button class="tool-btn active" data-tool="none">👆 <span>选择</span></button>
+  <button class="tool-btn" data-tool="text">📝 <span>文字</span></button>
+  <button class="tool-btn" data-tool="rect">⬛ <span>涂黑</span></button>
+  <button class="tool-btn" data-tool="draw">✏️ <span>手绘</span></button>
+  <button class="tool-btn" id="clearAnnotBtn">🧹 <span>清批注</span></button>
+  <div class="divider"></div>
+  <button class="tool-btn" id="deletePageBtn">🗑️ <span>删除页</span></button>
+  <button class="tool-btn" id="exportBtn">💾 <span>导出PDF</span></button>
+  <div class="divider"></div>
+  <button class="tool-btn locked" id="ocrBtn" title="专业版功能">🔒 <span>OCR识别</span></button>
+  <button class="tool-btn locked" id="mergeBtn" title="专业版功能">🔒 <span>批量合并</span></button>
+</div>
+
+<!-- ===== Main ===== -->
+<div class="main">
+  <aside class="sidebar">
+    <div class="sidebar-header">页面列表 <span id="pageCount">0 页</span></div>
+    <div class="page-list" id="pageList">
+      <div style="text-align:center;padding:20px;color:var(--text2);font-size:12px">上传PDF后显示页面</div>
+    </div>
+  </aside>
+  <div class="preview-area" id="previewArea">
+    <div class="empty-state" id="emptyState">
+      <div class="drop-zone" id="dropZone">
+        <div class="icon">📄</div>
+        <p>拖放PDF文件到此处，或点击上传</p>
+        <p class="hint">支持多文件上传 · 免费版最多3个文件</p>
+      </div>
+    </div>
+    <div class="canvas-wrapper" id="canvasWrapper" style="display:none">
+      <canvas id="pdfCanvas"></canvas>
+      <canvas id="overlayCanvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Text Input for Annotations ===== -->
+<input type="text" id="textInputBox" placeholder="输入文字...">
+
+<!-- ===== Payment Modal ===== -->
+<div class="modal" id="paymentModal">
+  <div class="modal-content">
+    <div class="modal-title">🔓 解锁专业版</div>
+    <div class="modal-body">
+      <div class="qr-wrapper">
+        <canvas id="qrCanvas"></canvas>
+      </div>
+      <div class="payment-info">
+        <div class="price-list">
+          <div class="price-item">
+            <span class="price">¥9.9<small> /月</small></span>
+            <span class="price-tag">30天会员</span>
+          </div>
+          <div class="price-item recommend">
+            <span class="price">¥19.9<small> /永久</small></span>
+            <span class="price-tag">永久授权</span>
+          </div>
+        </div>
+        <div class="desc">扫码支付后，输入授权码即可激活</div>
+      </div>
+      <ul class="payment-features">
+        <li>无限制处理PDF文件数量</li>
+        <li>导出无水印</li>
+        <li>OCR文字识别功能</li>
+        <li>批量合并PDF功能</li>
+        <li>所有高级批注工具</li>
+      </ul>
+      <div class="auth-section">
+        <label>已有授权码？请输入：</label>
+        <div class="auth-input-row">
+          <input type="text" id="authCodeInput" placeholder="例如: PE-PERMA-XXXXXXXX-XXXXXX">
+          <button id="activateBtn">激活</button>
+        </div>
+      </div>
+    </div>
+    <button class="modal-close" data-close="paymentModal">关闭</button>
+  </div>
+</div>
+
+<!-- ===== Loading Overlay ===== -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">处理中...</div>
+</div>
+
+<!-- ===== Toast ===== -->
+<div class="toast" id="toast"></div>
+
+<!-- ===== CDN Scripts ===== -->
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+
+<script>
+"use strict";
+
+/* ============================================================
+ * PDF编辑器 Pro - 单文件实现
+ * 依赖: pdfjs-dist (渲染) + pdf-lib (生成) + qrcode (支付码)
+ * ============================================================ */
+
+/* ===== 配置 ===== */
+const CONFIG = {
+  paymentUrl: 'wxp://f2f0Hk3WXITHSlbodWm6ZMB470A_YYed16abIcnvDLmEVVM',  // 支付链接，替换为你的收款码URL
+  paymentText: 'PDF编辑器Pro专业版 ¥9.9/月 ¥19.9/永久',
+  maxFreePdfs: 3,
+  exportScale: 2.0,
+  textFontSizeNorm: 0.022,
+  rectMinSize: 0.005,
+  drawStrokeWidthNorm: 0.003,
+};
+
+/* ===== 授权码系统 ===== */
+const AUTH_SECRET = 'PDFEditPro2026';
+
+function simpleHash(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = ((h << 5) - h) + str.charCodeAt(i);
+    h = h & h;
+  }
+  return Math.abs(h).toString(36).toUpperCase().padStart(6, '0').substring(0, 6);
+}
+
+function generateAuthCode(type) {
+  const types = { SINGLE: 'SINGLE', '30DAY': '30DAY', PERMA: 'PERMA' };
+  if (!types[type]) return null;
+  const rand = Math.random().toString(36).substring(2, 10).toUpperCase();
+  const checksum = simpleHash(type + rand + AUTH_SECRET);
+  return `PE-${type}-${rand}-${checksum}`;
+}
+// 暴露到全局，方便从控制台生成授权码
+window.generateAuthCode = generateAuthCode;
+
+function validateAuthCode(code) {
+  if (!code) return null;
+  const parts = code.trim().toUpperCase().split('-');
+  if (parts.length !== 4 || parts[0] !== 'PE') return null;
+  const [_, type, rand, checksum] = parts;
+  if (!['SINGLE', '30DAY', 'PERMA'].includes(type)) return null;
+  if (!/^[A-Z0-9]{8}$/.test(rand)) return null;
+  if (!/^[A-Z0-9]{6}$/.test(checksum)) return null;
+  const expected = simpleHash(type + rand + AUTH_SECRET);
+  if (checksum !== expected) return null;
+  return { type, code: code.trim().toUpperCase() };
+}
+
+function activateWithCode(codeStr) {
+  const result = validateAuthCode(codeStr);
+  if (!result) return { success: false, message: '授权码格式无效或校验失败' };
+  const now = Date.now();
+  let expiry = null;
+  let label = '';
+  switch (result.type) {
+    case 'SINGLE': expiry = now + 24 * 60 * 60 * 1000; label = '单次授权(24小时)'; break;
+    case '30DAY':  expiry = now + 30 * 24 * 60 * 60 * 1000; label = '30天会员'; break;
+    case 'PERMA':  expiry = null; label = '永久授权'; break;
+  }
+  const authData = { ...result, activatedAt: now, expiry, label };
+  localStorage.setItem('pdfEditorAuth', JSON.stringify(authData));
+  return { success: true, data: authData };
+}
+
+function getAuthStatus() {
+  try {
+    const raw = localStorage.getItem('pdfEditorAuth');
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (data.expiry && Date.now() > data.expiry) {
+      localStorage.removeItem('pdfEditorAuth');
+      return null;
+    }
+    return data;
+  } catch { return null; }
+}
+
+function clearAuth() { localStorage.removeItem('pdfEditorAuth'); }
+
+/* ===== 状态 ===== */
+const state = {
+  pdfs: [],       // [{id, file, pdfDoc, numPages}]
+  pages: [],      // [{id, pdfId, pageNum, rotation, annotations:[]}]
+  currentPageId: null,
+  scale: 1.0,
+  tool: 'none',
+  isPro: false,
+  authData: null,
+  theme: 'light',
+  isDrawing: false,
+  drawStart: null,
+  currentPath: null,
+  dragPageId: null,
+};
+
+/* ===== DOM 引用 ===== */
+const $ = id => document.getElementById(id);
+const pdfCanvas = $('pdfCanvas');
+const overlayCanvas = $('overlayCanvas');
+const pdfCtx = pdfCanvas.getContext('2d');
+const overlayCtx = overlayCanvas.getContext('2d');
+
+/* ===== 初始化 pdfjs ===== */
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+}
+
+/* ===== 工具函数 ===== */
+function showToast(msg, type = '') {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function showLoading(text = '处理中...') {
+  $('loadingText').textContent = text;
+  $('loadingOverlay').classList.add('active');
+}
+function hideLoading() { $('loadingOverlay').classList.remove('active'); }
+
+function showModal(id) { $(id).classList.add('active'); }
+function hideModal(id) { $(id).classList.remove('active'); }
+
+function genId() { return 'p_' + Date.now().toString(36) + Math.random().toString(36).substr(2, 5); }
+
+/* ===== 主题 ===== */
+function applyTheme(theme) {
+  state.theme = theme;
+  document.documentElement.setAttribute('data-theme', theme);
+  $('themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
+  localStorage.setItem('pdfEditorTheme', theme);
+}
+function toggleTheme() {
+  applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+  if (state.currentPageId) renderCurrentPage();
+}
+
+/* ===== 授权状态UI ===== */
+function updateAuthUI() {
+  state.authData = getAuthStatus();
+  state.isPro = !!state.authData;
+  const badge = $('authBadge');
+  const unlockBtn = $('unlockBtn');
+  if (state.isPro) {
+    const labels = { SINGLE: '单次版', '30DAY': '30天会员', PERMA: '永久版' };
+    badge.textContent = labels[state.authData.type] || '专业版';
+    badge.className = 'auth-badge pro';
+    unlockBtn.textContent = '✓ 已解锁';
+    unlockBtn.style.display = 'none';
+  } else {
+    badge.textContent = '免费版';
+    badge.className = 'auth-badge free';
+    unlockBtn.style.display = '';
+    unlockBtn.textContent = '🔓 解锁专业版';
+  }
+  // 更新锁定按钮
+  ['ocrBtn', 'mergeBtn'].forEach(id => {
+    const btn = $(id);
+    if (state.isPro) {
+      btn.classList.remove('locked');
+    } else {
+      btn.classList.add('locked');
+    }
+  });
+}
+
+/* ===== PDF 上传 ===== */
+async function handleFiles(files) {
+  const pdfFiles = Array.from(files).filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+  if (pdfFiles.length === 0) { showToast('请选择PDF文件', 'error'); return; }
+
+  if (!state.isPro && state.pdfs.length + pdfFiles.length > CONFIG.maxFreePdfs) {
+    showToast(`免费版最多处理${CONFIG.maxFreePdfs}个PDF文件，请解锁专业版`, 'error');
+    return;
+  }
+
+  showLoading('正在加载PDF...');
+  try {
+    for (const file of pdfFiles) {
+      const arrayBuffer = await file.arrayBuffer();
+      const pdfDoc = await pdfjsLib.getDocument({ data: arrayBuffer.slice(0) }).promise;
+      const pdfId = genId();
+      state.pdfs.push({ id: pdfId, file, pdfDoc, numPages: pdfDoc.numPages });
+      for (let i = 1; i <= pdfDoc.numPages; i++) {
+        state.pages.push({ id: genId(), pdfId, pageNum: i, rotation: 0, annotations: [] });
+      }
+    }
+    updatePageList();
+    if (state.pages.length > 0 && !state.currentPageId) {
+      selectPage(state.pages[0].id);
+    }
+    $('emptyState').style.display = 'none';
+    $('canvasWrapper').style.display = '';
+    showToast(`成功加载 ${pdfFiles.length} 个PDF文件`, 'success');
+  } catch (err) {
+    console.error(err);
+    showToast('PDF加载失败: ' + err.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+/* ===== 页面渲染 ===== */
+async function renderCurrentPage() {
+  if (!state.currentPageId) return;
+  const page = state.pages.find(p => p.id === state.currentPageId);
+  if (!page) return;
+  const pdfInfo = state.pdfs.find(p => p.id === page.pdfId);
+  if (!pdfInfo) return;
+
+  try {
+    const pdfPage = await pdfInfo.pdfDoc.getPage(page.pageNum);
+    const viewport = pdfPage.getViewport({ scale: state.scale, rotation: page.rotation });
+    pdfCanvas.width = viewport.width;
+    pdfCanvas.height = viewport.height;
+    overlayCanvas.width = viewport.width;
+    overlayCanvas.height = viewport.height;
+    overlayCanvas.style.width = viewport.width + 'px';
+    overlayCanvas.style.height = viewport.height + 'px';
+
+    await pdfPage.render({ canvasContext: pdfCtx, viewport }).promise;
+    drawAnnotations();
+  } catch (err) {
+    console.error(err);
+    showToast('页面渲染失败', 'error');
+  }
+}
+
+function drawAnnotations() {
+  const page = state.pages.find(p => p.id === state.currentPageId);
+  if (!page) return;
+  overlayCtx.clearRect(0, 0, overlayCanvas.width, overlayCanvas.height);
+  const w = overlayCanvas.width, h = overlayCanvas.height;
+  for (const ann of page.annotations) {
+    switch (ann.type) {
+      case 'text':
+        overlayCtx.fillStyle = ann.color || '#000';
+        overlayCtx.font = `${ann.fontSize * h}px sans-serif`;
+        overlayCtx.textBaseline = 'top';
+        overlayCtx.fillText(ann.text, ann.x * w, ann.y * h);
+        break;
+      case 'rect':
+        overlayCtx.fillStyle = '#000';
+        overlayCtx.fillRect(ann.x * w, ann.y * h, ann.width * w, ann.height * h);
+        break;
+      case 'path':
+        if (!ann.points || ann.points.length < 2) continue;
+        overlayCtx.strokeStyle = ann.color || '#e53e3e';
+        overlayCtx.lineWidth = Math.max(1, ann.strokeWidth * w);
+        overlayCtx.lineCap = 'round';
+        overlayCtx.lineJoin = 'round';
+        overlayCtx.beginPath();
+        overlayCtx.moveTo(ann.points[0].x * w, ann.points[0].y * h);
+        for (let i = 1; i < ann.points.length; i++) {
+          overlayCtx.lineTo(ann.points[i].x * w, ann.points[i].y * h);
+        }
+        overlayCtx.stroke();
+        break;
+    }
+  }
+}
+
+/* ===== 缩放 ===== */
+function setZoom(scale) {
+  state.scale = Math.max(0.25, Math.min(4.0, scale));
+  $('zoomDisplay').textContent = Math.round(state.scale * 100) + '%';
+  if (state.currentPageId) renderCurrentPage();
+}
+
+/* ===== 旋转 ===== */
+function rotateCurrentPage() {
+  if (!state.currentPageId) { showToast('请先选择页面', 'error'); return; }
+  const page = state.pages.find(p => p.id === state.currentPageId);
+  page.rotation = (page.rotation + 90) % 360;
+  renderCurrentPage();
+  updateThumbnail(page);
+}
+
+/* ===== 工具切换 ===== */
+function setTool(tool) {
+  state.tool = tool;
+  document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tool === tool);
+  });
+  const wrapper = $('canvasWrapper');
+  if (tool === 'none') {
+    wrapper.classList.remove('tool-active');
+  } else {
+    wrapper.classList.add('tool-active');
+  }
+  // 隐藏文本输入框
+  $('textInputBox').classList.remove('active');
+}
+
+/* ===== 批注交互 ===== */
+function getNormPos(e) {
+  const rect = overlayCanvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width;
+  const y = (e.clientY - rect.top) / rect.height;
+  return { x: Math.max(0, Math.min(1, x)), y: Math.max(0, Math.min(1, y)) };
+}
+
+function handleOverlayDown(e) {
+  if (state.tool === 'none') return;
+  e.preventDefault();
+  const pos = getNormPos(e);
+  const page = state.pages.find(p => p.id === state.currentPageId);
+  if (!page) return;
+
+  if (state.tool === 'text') {
+    showTextInput(pos);
+    return;
+  }
+  if (state.tool === 'rect') {
+    state.isDrawing = true;
+    state.drawStart = pos;
+    return;
+  }
+  if (state.tool === 'draw') {
+    state.isDrawing = true;
+    state.currentPath = { type: 'path', points: [pos], color: '#e53e3e', strokeWidth: CONFIG.drawStrokeWidthNorm };
+    page.annotations.push(state.currentPath);
+    return;
+  }
+}
+
+function handleOverlayMove(e) {
+  if (!state.isDrawing) return;
+  e.preventDefault();
+  const pos = getNormPos(e);
+  const page = state.pages.find(p => p.id === state.currentPageId);
+  if (!page) return;
+
+  if (state.tool === 'rect' && state.drawStart) {
+    // 临时预览
+    drawAnnotations();
+    const w = overlayCanvas.width, h = overlayCanvas.height;
+    overlayCtx.fillStyle = '#000';
+    overlayCtx.fillRect(
+      state.drawStart.x * w, state.drawStart.y * h,
+      (pos.x - state.drawStart.x) * w, (pos.y - state.drawStart.y) * h
+    );
+  }
+  if (state.tool === 'draw' && state.currentPath) {
+    state.currentPath.points.push(pos);
+    drawAnnotations();
+  }
+}
+
+function handleOverlayUp(e) {
+  if (!state.isDrawing) return;
+  state.isDrawing = false;
+  const pos = getNormPos(e);
+  const page = state.pages.find(p => p.id === state.currentPageId);
+  if (!page) return;
+
+  if (state.tool === 'rect' && state.drawStart) {
+    const x = Math.min(state.drawStart.x, pos.x);
+    const y = Math.min(state.drawStart.y, pos.y);
+    const w = Math.abs(pos.x - state.drawStart.x);
+    const h = Math.abs(pos.y - state.drawStart.y);
+    if (w > CONFIG.rectMinSize && h > CONFIG.rectMinSize) {
+      page.annotations.push({ type: 'rect', x, y, width: w, height: h });
+    }
+    state.drawStart = null;
+    drawAnnotations();
+  }
+  if (state.tool === 'draw') {
+    state.currentPath = null;
+  }
+}
+
+/* ===== 文字批注 ===== */
+function showTextInput(pos) {
+  const input = $('textInputBox');
+  const rect = overlayCanvas.getBoundingClientRect();
+  const wrapperRect = $('canvasWrapper').getBoundingClientRect();
+  input.style.left = (rect.left - wrapperRect.left + pos.x * rect.width) + 'px';
+  input.style.top = (rect.top - wrapperRect.top + pos.y * rect.height) + 'px';
+  const fontSize = CONFIG.textFontSizeNorm * overlayCanvas.height;
+  input.style.fontSize = Math.max(12, fontSize) + 'px';
+  input.value = '';
+  input.classList.add('active');
+  input.dataset.pos = JSON.stringify(pos);
+  setTimeout(() => input.focus(), 50);
+}
+
+function commitText() {
+  const input = $('textInputBox');
+  if (!input.classList.contains('active')) return;
+  const text = input.value.trim();
+  const pos = JSON.parse(input.dataset.pos);
+  input.classList.remove('active');
+  if (!text) return;
+  const page = state.pages.find(p => p.id === state.currentPageId);
+  if (page) {
+    page.annotations.push({
+      type: 'text', x: pos.x, y: pos.y, text,
+      fontSize: CONFIG.textFontSizeNorm, color: '#000'
+    });
+    drawAnnotations();
+  }
+}
+
+/* ===== 清除批注 ===== */
+function clearAnnotations() {
+  if (!state.currentPageId) return;
+  const page = state.pages.find(p => p.id === state.currentPageId);
+  if (page && page.annotations.length > 0) {
+    page.annotations = [];
+    drawAnnotations();
+    showToast('已清除当前页批注');
+  }
+}
+
+/* ===== 页面管理 ===== */
+function selectPage(pageId) {
+  state.currentPageId = pageId;
+  document.querySelectorAll('.page-item').forEach(el => {
+    el.classList.toggle('selected', el.dataset.pageId === pageId);
+  });
+  renderCurrentPage();
+}
+
+function deletePage(pageId) {
+  const idx = state.pages.findIndex(p => p.id === pageId);
+  if (idx === -1) return;
+  state.pages.splice(idx, 1);
+  if (state.currentPageId === pageId) {
+    state.currentPageId = state.pages.length > 0
+      ? (state.pages[Math.min(idx, state.pages.length - 1)]?.id || null)
+      : null;
+  }
+  updatePageList();
+  if (state.currentPageId) {
+    renderCurrentPage();
+  } else {
+    $('canvasWrapper').style.display = 'none';
+    $('emptyState').style.display = '';
+  }
+  showToast('已删除页面');
+}
+
+function movePage(pageId, direction) {
+  const idx = state.pages.findIndex(p => p.id === pageId);
+  if (idx === -1) return;
+  const target = direction === 'up' ? idx - 1 : idx + 1;
+  if (target < 0 || target >= state.pages.length) return;
+  [state.pages[idx], state.pages[target]] = [state.pages[target], state.pages[idx]];
+  updatePageList();
+}
+
+function reorderPages(fromId, toId) {
+  const fromIdx = state.pages.findIndex(p => p.id === fromId);
+  const toIdx = state.pages.findIndex(p => p.id === toId);
+  if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return;
+  const [moved] = state.pages.splice(fromIdx, 1);
+  state.pages.splice(toIdx, 0, moved);
+  updatePageList();
+}
+
+/* ===== 缩略图列表 ===== */
+async function updatePageList() {
+  const list = $('pageList');
+  $('pageCount').textContent = state.pages.length + ' 页';
+  if (state.pages.length === 0) {
+    list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text2);font-size:12px">上传PDF后显示页面</div>';
+    return;
+  }
+  list.innerHTML = '';
+  for (let i = 0; i < state.pages.length; i++) {
+    const page = state.pages[i];
+    const item = document.createElement('div');
+    item.className = 'page-item' + (page.id === state.currentPageId ? ' selected' : '');
+    item.dataset.pageId = page.id;
+    item.draggable = true;
+    item.innerHTML = `
+      <div class="page-num">${i + 1}</div>
+      <canvas class="page-thumb" width="170" height="220"></canvas>
+      <div class="page-actions">
+        <button class="up" title="上移">↑</button>
+        <button class="down" title="下移">↓</button>
+        <button class="del" title="删除">✕</button>
+      </div>
+    `;
+    // 事件绑定
+    item.addEventListener('click', e => {
+      if (e.target.closest('.page-actions')) return;
+      selectPage(page.id);
+    });
+    item.querySelector('.up').addEventListener('click', e => { e.stopPropagation(); movePage(page.id, 'up'); });
+    item.querySelector('.down').addEventListener('click', e => { e.stopPropagation(); movePage(page.id, 'down'); });
+    item.querySelector('.del').addEventListener('click', e => { e.stopPropagation(); deletePage(page.id); });
+    // 拖拽排序
+    item.addEventListener('dragstart', e => {
+      state.dragPageId = page.id;
+      item.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+    });
+    item.addEventListener('dragend', () => {
+      item.classList.remove('dragging');
+      state.dragPageId = null;
+      document.querySelectorAll('.page-item').forEach(el => el.classList.remove('drag-over'));
+    });
+    item.addEventListener('dragover', e => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      if (state.dragPageId && state.dragPageId !== page.id) {
+        item.classList.add('drag-over');
+      }
+    });
+    item.addEventListener('dragleave', () => item.classList.remove('drag-over'));
+    item.addEventListener('drop', e => {
+      e.preventDefault();
+      item.classList.remove('drag-over');
+      if (state.dragPageId && state.dragPageId !== page.id) {
+        reorderPages(state.dragPageId, page.id);
+      }
+    });
+    list.appendChild(item);
+    // 渲染缩略图
+    renderThumbnail(page, item.querySelector('.page-thumb'));
+  }
+}
+
+async function renderThumbnail(page, canvas) {
+  try {
+    const pdfInfo = state.pdfs.find(p => p.id === page.pdfId);
+    if (!pdfInfo) return;
+    const pdfPage = await pdfInfo.pdfDoc.getPage(page.pageNum);
+    const viewport = pdfPage.getViewport({ scale: 0.3, rotation: page.rotation });
+    const ctx = canvas.getContext('2d');
+    const ratio = viewport.width / viewport.height;
+    canvas.width = 170;
+    canvas.height = Math.round(170 / ratio);
+    const renderViewport = pdfPage.getViewport({
+      scale: canvas.width / viewport.width * 0.3,
+      rotation: page.rotation
+    });
+    await pdfPage.render({ canvasContext: ctx, viewport: renderViewport }).promise;
+  } catch (err) { console.error('缩略图渲染失败', err); }
+}
+
+async function updateThumbnail(page) {
+  const item = document.querySelector(`.page-item[data-page-id="${page.id}"]`);
+  if (!item) return;
+  const canvas = item.querySelector('.page-thumb');
+  await renderThumbnail(page, canvas);
+}
+
+/* ===== 导出PDF ===== */
+async function exportPdf() {
+  if (state.pages.length === 0) { showToast('没有可导出的页面', 'error'); return; }
+  showLoading('正在导出PDF (0/' + state.pages.length + ')...');
+  try {
+    const { PDFDocument } = PDFLib;
+    const outDoc = await PDFDocument.create();
+
+    for (let i = 0; i < state.pages.length; i++) {
+      const page = state.pages[i];
+      const pdfInfo = state.pdfs.find(p => p.id === page.pdfId);
+      if (!pdfInfo) continue;
+
+      // 用 pdfjs 渲染页面到 canvas（高分辨率）
+      const pdfPage = await pdfInfo.pdfDoc.getPage(page.pageNum);
+      const baseViewport = pdfPage.getViewport({ scale: 1.0, rotation: page.rotation });
+      const exportScale = CONFIG.exportScale;
+      const viewport = pdfPage.getViewport({ scale: exportScale, rotation: page.rotation });
+
+      const canvas = document.createElement('canvas');
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await pdfPage.render({ canvasContext: ctx, viewport }).promise;
+
+      // 绘制批注
+      drawAnnotationsOnContext(ctx, page.annotations, canvas.width, canvas.height);
+
+      // 免费版添加水印
+      if (!state.isPro) {
+        drawWatermark(ctx, canvas.width, canvas.height);
+      }
+
+      // 转为JPEG嵌入PDF
+      const jpegData = canvas.toDataURL('image/jpeg', 0.92);
+      const jpegBytes = Uint8Array.from(atob(jpegData.split(',')[1]), c => c.charCodeAt(0));
+      const img = await outDoc.embedJpg(jpegBytes);
+
+      // 创建页面（尺寸为显示尺寸，即考虑旋转后的宽高）
+      const pageWidthPt = baseViewport.width;
+      const pageHeightPt = baseViewport.height;
+      const newPage = outDoc.addPage([pageWidthPt, pageHeightPt]);
+      newPage.drawImage(img, { x: 0, y: 0, width: pageWidthPt, height: pageHeightPt });
+
+      $('loadingText').textContent = `正在导出PDF (${i + 1}/${state.pages.length})...`;
+    }
+
+    const pdfBytes = await outDoc.save();
+    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const ts = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '').replace('T', '_');
+    a.href = url;
+    a.download = `edited_${ts}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('PDF导出成功！', 'success');
+  } catch (err) {
+    console.error(err);
+    showToast('导出失败: ' + err.message, 'error');
+  } finally {
+    hideLoading();
+  }
+}
+
+function drawAnnotationsOnContext(ctx, annotations, w, h) {
+  for (const ann of annotations) {
+    switch (ann.type) {
+      case 'text':
+        ctx.fillStyle = ann.color || '#000';
+        ctx.font = `${ann.fontSize * h}px sans-serif`;
+        ctx.textBaseline = 'top';
+        ctx.fillText(ann.text, ann.x * w, ann.y * h);
+        break;
+      case 'rect':
+        ctx.fillStyle = '#000';
+        ctx.fillRect(ann.x * w, ann.y * h, ann.width * w, ann.height * h);
+        break;
+      case 'path':
+        if (!ann.points || ann.points.length < 2) continue;
+        ctx.strokeStyle = ann.color || '#e53e3e';
+        ctx.lineWidth = Math.max(1, ann.strokeWidth * w);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ann.points[0].x * w, ann.points[0].y * h);
+        for (let i = 1; i < ann.points.length; i++) {
+          ctx.lineTo(ann.points[i].x * w, ann.points[i].y * h);
+        }
+        ctx.stroke();
+        break;
+    }
+  }
+}
+
+function drawWatermark(ctx, w, h) {
+  ctx.save();
+  ctx.globalAlpha = 0.12;
+  ctx.fillStyle = '#666';
+  const fontSize = h * 0.07;
+  ctx.font = `bold ${fontSize}px sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.translate(w / 2, h / 2);
+  ctx.rotate(-Math.PI / 6);
+  const stepX = w * 0.35;
+  const stepY = h * 0.28;
+  for (let x = -w; x < w * 1.5; x += stepX) {
+    for (let y = -h; y < h * 1.5; y += stepY) {
+      ctx.fillText('试用版', x, y);
+    }
+  }
+  ctx.restore();
+}
+
+/* ===== 支付弹窗 ===== */
+function showPaymentModal() {
+  showModal('paymentModal');
+  const qrCanvas = $('qrCanvas');
+  if (window.QRCode && typeof QRCode.toCanvas === 'function') {
+    QRCode.toCanvas(qrCanvas, CONFIG.paymentUrl, {
+      width: 200, margin: 1, color: { dark: '#000000', light: '#ffffff' }
+    }, function(err) {
+      if (err) {
+        console.error('QR生成失败', err);
+        showQRFallback(qrCanvas);
+      }
+    });
+  } else {
+    // CDN 未加载，显示文字链接兜底
+    showQRFallback(qrCanvas);
+  }
+}
+
+function showQRFallback(canvas) {
+  const ctx = canvas.getContext('2d');
+  canvas.width = 200; canvas.height = 200;
+  ctx.fillStyle = '#f5f5f5';
+  ctx.fillRect(0, 0, 200, 200);
+  ctx.fillStyle = '#333';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('二维码加载失败', 100, 80);
+  ctx.fillText('请用微信/支付宝扫描', 100, 100);
+  ctx.fillText('以下链接付款：', 100, 120);
+  ctx.font = '10px monospace';
+  ctx.fillStyle = '#d32f2f';
+  const url = CONFIG.paymentUrl;
+  const maxLen = 28;
+  for (let i = 0; i < url.length; i += maxLen) {
+    ctx.fillText(url.substring(i, i + maxLen), 100, 145 + (i/maxLen)*16);
+  }
+}
+
+/* ===== 激活授权码 ===== */
+function handleActivate() {
+  const code = $('authCodeInput').value.trim();
+  if (!code) { showToast('请输入授权码', 'error'); return; }
+  const result = activateWithCode(code);
+  if (result.success) {
+    updateAuthUI();
+    hideModal('paymentModal');
+    showToast(`激活成功！${result.data.label}`, 'success');
+    $('authCodeInput').value = '';
+  } else {
+    showToast(result.message, 'error');
+  }
+}
+
+/* ===== 事件绑定 ===== */
+function initEvents() {
+  // 主题
+  $('themeToggle').addEventListener('click', toggleTheme);
+
+  // 上传
+  $('uploadBtn').addEventListener('click', () => $('fileInput').click());
+  $('fileInput').addEventListener('change', e => { handleFiles(e.target.files); e.target.value = ''; });
+
+  // 拖放上传
+  const dropZone = $('dropZone');
+  if (dropZone) {
+    dropZone.addEventListener('click', () => $('fileInput').click());
+  }
+  $('previewArea').addEventListener('dragover', e => { e.preventDefault(); if(dropZone) dropZone.classList.add('dragover'); });
+  $('previewArea').addEventListener('dragleave', e => { if(dropZone) dropZone.classList.remove('dragover'); });
+  $('previewArea').addEventListener('drop', e => {
+    e.preventDefault();
+    if(dropZone) dropZone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+  });
+
+  // 缩放
+  $('zoomIn').addEventListener('click', () => setZoom(state.scale + 0.25));
+  $('zoomOut').addEventListener('click', () => setZoom(state.scale - 0.25));
+
+  // 旋转
+  $('rotateBtn').addEventListener('click', rotateCurrentPage);
+
+  // 工具
+  document.querySelectorAll('.tool-btn[data-tool]').forEach(btn => {
+    btn.addEventListener('click', () => setTool(btn.dataset.tool));
+  });
+
+  // 清除批注
+  $('clearAnnotBtn').addEventListener('click', clearAnnotations);
+
+  // 删除页
+  $('deletePageBtn').addEventListener('click', () => {
+    if (state.currentPageId) deletePage(state.currentPageId);
+    else showToast('请先选择页面', 'error');
+  });
+
+  // 导出
+  $('exportBtn').addEventListener('click', exportPdf);
+
+  // 解锁
+  $('unlockBtn').addEventListener('click', showPaymentModal);
+
+  // OCR / 合并（锁定功能）
+  $('ocrBtn').addEventListener('click', () => {
+    if (!state.isPro) { showToast('此功能需要专业版', 'error'); return; }
+    showToast('OCR功能即将上线，敬请期待');
+  });
+  $('mergeBtn').addEventListener('click', () => {
+    if (!state.isPro) { showToast('此功能需要专业版', 'error'); return; }
+    showToast('批量合并功能即将上线，敬请期待');
+  });
+
+  // 批注交互
+  overlayCanvas.addEventListener('pointerdown', handleOverlayDown);
+  overlayCanvas.addEventListener('pointermove', handleOverlayMove);
+  overlayCanvas.addEventListener('pointerup', handleOverlayUp);
+  overlayCanvas.addEventListener('pointerleave', handleOverlayUp);
+
+  // 文字输入
+  const textInput = $('textInputBox');
+  textInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); commitText(); }
+    if (e.key === 'Escape') { textInput.classList.remove('active'); }
+  });
+  textInput.addEventListener('blur', () => setTimeout(commitText, 100));
+
+  // 模态框关闭
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => hideModal(btn.dataset.close));
+  });
+  // 点击遮罩关闭
+  document.querySelectorAll('.modal').forEach(modal => {
+    modal.addEventListener('click', e => {
+      if (e.target === modal) modal.classList.remove('active');
+    });
+  });
+
+  // 激活按钮
+  $('activateBtn').addEventListener('click', handleActivate);
+  $('authCodeInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleActivate();
+  });
+
+  // 键盘快捷键
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'Delete' && state.currentPageId) deletePage(state.currentPageId);
+    if (e.key === 'r' || e.key === 'R') rotateCurrentPage();
+    if (e.key === '=' || e.key === '+') setZoom(state.scale + 0.25);
+    if (e.key === '-' || e.key === '_') setZoom(state.scale - 0.25);
+    if (e.ctrlKey && e.key === 's') { e.preventDefault(); exportPdf(); }
+  });
+}
+
+/* ===== 初始化 ===== */
+function init() {
+  // 加载主题
+  const savedTheme = localStorage.getItem('pdfEditorTheme') || 'light';
+  applyTheme(savedTheme);
+
+  // 检查授权
+  updateAuthUI();
+
+  // 绑定事件
+  initEvents();
+
+  // 显示提示
+  if (!state.isPro) {
+    console.log('%cPDF编辑器 Pro', 'font-size:16px;font-weight:bold;color:#2563eb');
+    console.log('%c免费版限制: 最多3个PDF文件、导出有水印、OCR/合并锁定', 'color:#6b7280');
+    console.log('%c如需生成授权码，请在控制台执行: generateAuthCode("PERMA")', 'color:#10b981');
+    console.log('%c可选类型: SINGLE(24小时) / 30DAY(30天) / PERMA(永久)', 'color:#6b7280');
+  }
+}
+
+// 等待DOM和脚本加载完成
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>
